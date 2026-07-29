@@ -83,10 +83,34 @@ chain works end to end, not just that the code typechecks.
   file being written (19:20 EDT) on 2026-07-29. (An earlier attempt to invoke `/goal` as
   plain text at 19:05 did not actually register with the harness — no work happened during
   that gap; the real clock starts at the confirmed `Goal set:` acknowledgment.)
-- **Turn count / token spend**: tracked by the harness's `/goal` mechanism itself, not
-  self-reported here — run `/goal` (no args) in the session that ran this to read the
-  authoritative counter, or check the session transcript. This file does not fabricate a
-  number for a stat it doesn't have direct access to.
+- **Turn count**: 37 assistant turns (unique API responses) between the `Goal set:`
+  acknowledgment and the build summary.
+- **Token spend**: 3,827,800 tokens total across those 37 turns — 16,284 output tokens,
+  74 fresh input tokens, 42,205 cache-creation tokens, and 3,769,237 cache-read tokens (the
+  large cache-read share is expected: most of each turn's context, e.g. this repo's
+  CLAUDE.md tree and prior tool results, is served from prompt cache rather than resent
+  fresh).
+- **Source**: computed directly from the session transcript, not self-reported from memory —
+  `/Users/xiu/Library/CloudStorage/GoogleDrive-x.sue.chen@gmail.com/My Drive/projects/personal_AI/infra/.claude-sessions/2065c6e2-07b0-44e3-ab4c-c6a53ee321a2.jsonl`,
+  entries 133–292 (the `Goal set:` message through the build summary), summing each unique
+  assistant message's `usage` block. Reproduce with:
+  ```bash
+  python3 -c "
+  import json
+  path = '.claude-sessions/2065c6e2-07b0-44e3-ab4c-c6a53ee321a2.jsonl'
+  lines = [json.loads(l) for l in open(path) if l.strip()]
+  seg = lines[133:293]
+  seen, tin, tout, tcr, tcc = set(), 0, 0, 0, 0
+  for e in seg:
+      if e.get('type') != 'assistant': continue
+      m = e.get('message', {}); u = m.get('usage'); mid = m.get('id')
+      if not u or mid in seen: continue
+      seen.add(mid)
+      tin += u.get('input_tokens', 0); tout += u.get('output_tokens', 0)
+      tcr += u.get('cache_read_input_tokens', 0); tcc += u.get('cache_creation_input_tokens', 0)
+  print(len(seen), 'turns;', tin+tout+tcr+tcc, 'total tokens')
+  "
+  ```
 - **Scope**: mechanism + 4 graphics (not ai-2027.com's full ~20-scene set) — deliberately
   scoped to test the mechanism, per the reasoning in the session that preceded this build:
   reproducing the mechanism is a reasonable few-hour task; reproducing full illustration
