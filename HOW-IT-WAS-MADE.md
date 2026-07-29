@@ -117,7 +117,30 @@ chain works end to end, not just that the code typechecks.
   volume is a content-authoring task that scales linearly with scene count, not an
   engineering difficulty.
 
-## Running it
+## Deployment
+
+Live demo: **https://xiuyechen.github.io/scrollytelling-clone/**
+
+- Repo: `github.com/xiuyechen/scrollytelling-clone` (public), pushed via the `github-personal`
+  SSH alias, committed under the `xiuyechen@gmail.com` global git identity (not the
+  `personal_AI` session identity — see `infra/reference_github.md` for why that distinction
+  matters for GitHub contribution attribution).
+- `next.config.ts` set to `output: "export"` with `basePath`/`assetPrefix` of
+  `/scrollytelling-clone`, since this is a GitHub Pages *project* site
+  (`xiuyechen.github.io/<repo>/`), not the account's root user site — asset URLs need the
+  subpath baked in or they 404.
+- Deploy mechanism: `.github/workflows/deploy-pages.yml`, GitHub's standard
+  `actions/deploy-pages` flow (build on push to `main`, publish via Pages-native Actions
+  integration) — not a committed `gh-pages` branch with build artifacts in git history.
+- Verified before *and* after push: built the static export locally, served `out/` at the
+  exact `/scrollytelling-clone/` subpath with `python3 -m http.server`, and screenshotted it
+  with Playwright before trusting the basePath config; then, after the Actions deploy
+  completed, re-verified the same way against the live URL (screenshot at scroll position 1
+  and at the "takeoff" section — sticky panel still pinned, `active section: takeoff` label
+  correct, SVG swapped). Both rendered correctly; this file doesn't claim "deployed" from a
+  green CI check alone.
+
+## Running it locally
 
 ```bash
 npm install   # already run during this build
